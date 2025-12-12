@@ -18,7 +18,68 @@
     <script type="text/babel">
       const { useState, useMemo } = React;
 
-      // --- Sample Job Family Templates (you can extend this from your DB) ---
+      // --- Behaviour Level Descriptions (your KWI_DEFINITIONS) ---
+
+      const KWI_BEHAVIOUR_DEFINITIONS = {
+        "Collaboration & Teamwork": {
+          1: "Focuses on individual tasks. Prefers working alone or with clear role separation. Communication is functional regarding personal work, but may overlook broader team needs or diverse inputs.",
+          2: "Collaborates when required. Generally willing to share information and contribute to group goals when asked. Is building awareness of how personal tasks impact the wider team.",
+          3: "Consistent team player. Balances personal work with team expectations. Actively includes others in communication, treats colleagues with respect, and aligns efforts with the immediate group goals.",
+          4: "Proactive collaborator. Goes out of their way to ensure group cohesion. Facilitates dialogue between diverse team members and volunteers to bridge gaps to ensure shared success.",
+          5: "Unifying force. Deeply invested in the collective mission. Creates an inclusive environment where trust thrives. Actively breaks down silos and aligns individual contributions with the organizational vision."
+        },
+        "Conflict Resolution & Influence": {
+          1: "Avoids conflict. Prefers to follow others' lead and may withdraw or become passive when disagreements arise. Interactions are polite but rarely influence the direction of the group.",
+          2: "Navigates minor disagreements. Can express own position when prompted but prefers stability. Relies on established rules or leaders to resolve tension.",
+          3: "Constructive in disagreement. Comfortable making decisions in familiar situations. Listens to others' views and seeks compromise. Can influence peers on routine matters without causing friction.",
+          4: "Skilled negotiator. Reads emotional cues well and de-escalates tension effectively. Persuades others by connecting ideas to shared benefits and helps the team navigate ambiguity.",
+          5: "Master of influence. Leads with clarity and psychological safety. Turns high-stakes conflict into constructive dialogue. Inspires action and unwavering trust, even in the most demanding or emotionally charged situations."
+        },
+        "Initiative Driven & Goal Orientation": {
+          1: "Task-focused. Relies on clear instructions and defined deadlines to stay productive. Focuses on the \"what\" rather than the \"why.\" Needs prompts to look beyond immediate assignments.",
+          2: "Takes ownership of assigned tasks. Ensuring they meet basic standards. Shows interest in new opportunities when they are presented but rarely creates them independently.",
+          3: "Self-motivated. Works consistently toward goals and seeks opportunities to contribute. Can identify next steps in a project without constant supervision and aligns effort with team priorities.",
+          4: "Results-oriented. Sets ambitious personal goals and pursues them with energy. Anticipates needs before they become urgent and often takes the lead on new projects to drive improvement.",
+          5: "Visionary drive. Relentlessly pursues excellence and long-term impact. Sets the strategic pace for the team, creating new opportunities from scratch and inspiring others to exceed their own expectations."
+        },
+        "Leadership & Decision Making": {
+          1: "Follows guidance. Comfortable executing decisions made by others. Focuses on tactical execution and prefers not to be responsible for the outcomes of the group.",
+          2: "Emerging influence. Can guide a small group or process when procedures are clear. Makes reasonable decisions in low-risk situations but seeks validation for complex issues.",
+          3: "Reliable leader. Influences and encourages others in familiar contexts. Makes sound decisions by weighing obvious pros and cons. Builds rapport and motivates the team to achieve defined targets.",
+          4: "Strategic motivator. Energizes the team and provides clear direction during change. Makes tough decisions with confidence, considering both people and performance. Mentors others to grow.",
+          5: "Transformational leader. Radiates purpose and integrity. Makes high-stakes, complex decisions with deep wisdom. Builds a culture of ownership where others feel empowered to lead and succeed."
+        },
+        "Learning Agility & Curiosity": {
+          1: "Learns required skills. Focuses on mastering the essential tools needed for the current job. Prefers familiar routines and may be slow to embrace new methods without a clear requirement.",
+          2: "Open to training. Participates in learning when directed. Can apply new knowledge to standard tasks but may struggle to transfer concepts to totally new situations.",
+          3: "Active learner. Enjoys learning when it connects to interests or goals. Accepts feedback constructively and reflects on experiences to improve future performance. Adapts well to new tools.",
+          4: "Curious explorer. Proactively seeks out new knowledge and skills beyond the immediate role. Applies lessons from one area to solve problems in another. Embraces change as a growth opportunity.",
+          5: "Continuous innovator. Thrives on discovery and the unknown. Seeks out complex feedback to refine mastery. Rapidly synthesizes new information to reshape strategy and teaching others what they have learned."
+        },
+        "Problem Solving & Creativity": {
+          1: "Follows procedures. Solves straightforward problems using established steps. Prefers clear instructions and may get stuck when faced with ambiguity or novel issues.",
+          2: "Uses logic. Can break down moderately complex problems into manageable parts. Open to trying new solutions if they are low-risk or have been proven to work elsewhere.",
+          3: "Structured problem solver. Approaches challenges with a balance of analysis and openness. Can spot patterns in data and suggests creative alternatives for routine issues.",
+          4: "Analytical innovator. Enjoying complex puzzles. Uses data and logic to diagnose root causes. Generates multiple unique solutions and is willing to experiment to find the best outcome.",
+          5: "Strategic architect. Solves highly abstract and systemic problems. Connects seemingly unrelated concepts to generate breakthrough innovation. Turns chaos into clarity using sophisticated reasoning."
+        },
+        "Stress Tolerance & Adaptability": {
+          1: "Effective in stability. Performs well when routines are predictable. May withdraw, seek immediate support, or require detailed guidance when unexpected pressure or rapid change occurs.",
+          2: "Adapts to minor shifts. Recognizes stress triggers and maintains focus during short spikes in workload. Curious about new methods but needs time to adjust to major changes.",
+          3: "Resilient. Consistently manages expected pressure and workflow changes. Stays composed and productive. Open to different viewpoints and recovers from setbacks at a steady pace.",
+          4: "Thrives in ambiguity. Maintains high output and emotional stability during crises. Enthusiastically experiments with new approaches and helps de-escalate tension in the team.",
+          5: "Anchor in the storm. Demonstrates unwavering calm that stabilizes the entire team. Frames setbacks as strategic advantages and rapidly pivots strategies to turn high-stakes challenges into wins."
+        },
+        "Work Ethic & Accountability": {
+          1: "Needs structure. Performs best with oversight and clear deadlines. Motivation may fluctuate, and finding the drive to push through difficult tasks requires external encouragement.",
+          2: "Generally responsible. Completes tasks to standard. Honest about progress but may not always proactively flag risks. Motivation is steady for day-to-day work.",
+          3: "Dependable. Takes responsibility seriously and follows through on commitments. Consistently meets deadlines and holds self to a high standard of quality without needing reminders.",
+          4: "High ownership. Proactively anticipates blockers and solves them. Operates with a strong sense of duty and can be trusted to deliver complex projects autonomously.",
+          5: "Uncompromising excellence. Deeply committed to ethical standards and results. Takes full ownership of the outcome, regardless of obstacles. Sets the benchmark for dedication and reliability."
+        }
+      };
+
+      // --- Sample Job Family Templates (now grouped by factor) ---
 
       const JOB_FAMILIES = [
         {
@@ -31,49 +92,63 @@
               label: "Analytical Thinking & Structured Reasoning",
               description: "Break down complex code/system problems and debug logically.",
               defaultImportance: "core",
-              defaultIdealBand: 4
+              defaultIdealBand: 4,
+              factor: "Problem Solving & Creativity",
+              behaviourKey: "Problem Solving & Creativity"
             },
             {
               id: "curiosity_experimentation",
               label: "Curiosity, Experimentation & Adaptability",
               description: "Willingness to explore new frameworks, refactor, and try options.",
               defaultImportance: "core",
-              defaultIdealBand: 4
+              defaultIdealBand: 4,
+              factor: "Learning Agility & Curiosity",
+              behaviourKey: "Learning Agility & Curiosity"
             },
             {
               id: "emotional_stability",
               label: "Emotional Stability & Recovery from Setbacks",
               description: "Stay calm through production issues, bugs, and review cycles.",
               defaultImportance: "supportive",
-              defaultIdealBand: 3
+              defaultIdealBand: 3,
+              factor: "Stress Tolerance & Adaptability",
+              behaviourKey: "Stress Tolerance & Adaptability"
             },
             {
               id: "ownership_accountability",
               label: "Ownership & Accountability",
               description: "Takes responsibility for modules, fixes, and technical debt.",
               defaultImportance: "core",
-              defaultIdealBand: 4
+              defaultIdealBand: 4,
+              factor: "Work Ethic & Accountability",
+              behaviourKey: "Work Ethic & Accountability"
             },
             {
               id: "structured_work",
               label: "Structured Work Practices",
               description: "Follows coding standards, documentation, and review practices.",
               defaultImportance: "supportive",
-              defaultIdealBand: 3
+              defaultIdealBand: 3,
+              factor: "Work Ethic & Accountability",
+              behaviourKey: "Work Ethic & Accountability"
             },
             {
               id: "collaborative_mindset",
               label: "Shared Goal Alignment & Cooperative Mindset",
               description: "Works constructively with peers, QA, and product.",
               defaultImportance: "supportive",
-              defaultIdealBand: 3
+              defaultIdealBand: 3,
+              factor: "Collaboration & Teamwork",
+              behaviourKey: "Collaboration & Teamwork"
             },
             {
               id: "assertive_influence",
               label: "Assertion & Influence",
               description: "Comfort pushing back on unrealistic timelines or poor designs.",
               defaultImportance: "flexible",
-              defaultIdealBand: 2
+              defaultIdealBand: 2,
+              factor: "Conflict Resolution & Influence",
+              behaviourKey: "Conflict Resolution & Influence"
             }
           ]
         },
@@ -87,35 +162,45 @@
               label: "Idea Generation & Divergent Thinking",
               description: "Create novel product/feature ideas and solution approaches.",
               defaultImportance: "core",
-              defaultIdealBand: 4
+              defaultIdealBand: 4,
+              factor: "Problem Solving & Creativity",
+              behaviourKey: "Problem Solving & Creativity"
             },
             {
               id: "experimentation",
               label: "Experimentation & Adaptive Problem Solving",
               description: "Prototype, A/B test, and pivot based on feedback.",
               defaultImportance: "core",
-              defaultIdealBand: 4
+              defaultIdealBand: 4,
+              factor: "Learning Agility & Curiosity",
+              behaviourKey: "Learning Agility & Curiosity"
             },
             {
               id: "strategic_reflection",
               label: "Strategic & Reflective Thinking",
               description: "Think about long-term architecture and trade-offs.",
               defaultImportance: "core",
-              defaultIdealBand: 4
+              defaultIdealBand: 4,
+              factor: "Leadership & Decision Making",
+              behaviourKey: "Leadership & Decision Making"
             },
             {
-              id: "analytical_thinking",
+              id: "analytical_thinking_pd",
               label: "Analytical Thinking & Structured Reasoning",
               description: "Decompose complex problems into components.",
               defaultImportance: "core",
-              defaultIdealBand: 4
+              defaultIdealBand: 4,
+              factor: "Problem Solving & Creativity",
+              behaviourKey: "Problem Solving & Creativity"
             },
             {
-              id: "collaboration",
-              label: "Collaboration & Shared Goal Alignment",
-              description: "Work across Eng + Design + Business.",
+              id: "collaboration_pd",
+              label: "Collaboration & Cross-Functional Alignment",
+              description: "Work across Engineering, Design, and Business to ship value.",
               defaultImportance: "supportive",
-              defaultIdealBand: 3
+              defaultIdealBand: 3,
+              factor: "Collaboration & Teamwork",
+              behaviourKey: "Collaboration & Teamwork"
             }
           ]
         }
@@ -127,7 +212,7 @@
         { value: "flexible", label: "Flexible" }
       ];
 
-      const STYLE_BANDS = [1, 2, 3, 4, 5];
+      const BEHAVIOUR_LEVELS = [1, 2, 3, 4, 5];
 
       // --- Helper Components ---
 
@@ -166,7 +251,7 @@
       }
 
       function FacetRow({ facet, value, onChange }) {
-        const { importance, idealStyleBand } = value;
+        const { importance, idealBehaviourLevel } = value;
 
         const importanceColor =
           importance === "core"
@@ -174,6 +259,13 @@
             : importance === "supportive"
             ? "border-amber-400 bg-amber-500/10"
             : "border-slate-500 bg-slate-800";
+
+        const behaviourText =
+          facet.behaviourKey &&
+          KWI_BEHAVIOUR_DEFINITIONS[facet.behaviourKey] &&
+          KWI_BEHAVIOUR_DEFINITIONS[facet.behaviourKey][idealBehaviourLevel]
+            ? KWI_BEHAVIOUR_DEFINITIONS[facet.behaviourKey][idealBehaviourLevel]
+            : null;
 
         return (
           <div className="flex flex-col gap-2 p-3 rounded-xl bg-slate-900 border border-slate-700">
@@ -192,8 +284,7 @@
                   importanceColor
                 }
               >
-                Default: {facet.defaultImportance.toUpperCase()} • Band{" "}
-                {facet.defaultIdealBand}
+                Default: {facet.defaultImportance.toUpperCase()} • Behaviour {facet.defaultIdealBand}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-4 mt-1">
@@ -213,32 +304,39 @@
                   ))}
                 </select>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-300 whitespace-nowrap">
-                  Ideal Style:
-                </span>
-                <div className="flex gap-1">
-                  {STYLE_BANDS.map((band) => {
-                    const isActive = band === idealStyleBand;
-                    return (
-                      <button
-                        key={band}
-                        type="button"
-                        onClick={() =>
-                          onChange({ ...value, idealStyleBand: band })
-                        }
-                        className={
-                          "w-7 h-7 rounded-full text-[11px] border flex items-center justify-center " +
-                          (isActive
-                            ? "bg-cyan-500 text-slate-900 border-cyan-300 font-semibold"
-                            : "bg-slate-800 text-slate-100 border-slate-600 hover:bg-slate-700")
-                        }
-                      >
-                        {band}
-                      </button>
-                    );
-                  })}
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-300 whitespace-nowrap">
+                    Behaviour Level:
+                  </span>
+                  <div className="flex gap-1">
+                    {BEHAVIOUR_LEVELS.map((level) => {
+                      const isActive = level === idealBehaviourLevel;
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          onClick={() =>
+                            onChange({ ...value, idealBehaviourLevel: level })
+                          }
+                          className={
+                            "w-7 h-7 rounded-full text-[11px] border flex items-center justify-center " +
+                            (isActive
+                              ? "bg-cyan-500 text-slate-900 border-cyan-300 font-semibold"
+                              : "bg-slate-800 text-slate-100 border-slate-600 hover:bg-slate-700")
+                          }
+                        >
+                          {level}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+                <p className="text-[11px] text-slate-400 max-w-xl">
+                  {behaviourText
+                    ? behaviourText
+                    : `Behaviour Level ${idealBehaviourLevel}: narrative to be defined for this facet.`}
+                </p>
               </div>
             </div>
           </div>
@@ -261,12 +359,12 @@
                     key={f.facet_id}
                     className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-100"
                   >
-                    {f.facet_label} (Style {f.ideal_style_band})
+                    {f.facet_label} (Behaviour {f.ideal_behaviour_level})
                   </span>
                 ))}
                 {core.length === 0 && (
                   <span className="text-[11px] text-slate-500">
-                    No core facets selected yet.
+                    No core behaviours selected yet.
                   </span>
                 )}
               </div>
@@ -282,7 +380,7 @@
                       key={f.facet_id}
                       className="text-[11px] px-2 py-1 rounded-full bg-amber-500/15 border border-amber-300 text-amber-100"
                     >
-                      {f.facet_label} (Style {f.ideal_style_band})
+                      {f.facet_label} (Behaviour {f.ideal_behaviour_level})
                     </span>
                   ))}
                 </div>
@@ -317,11 +415,23 @@
           JOB_FAMILIES[0].facets.forEach((facet) => {
             initial[facet.id] = {
               importance: facet.defaultImportance,
-              idealStyleBand: facet.defaultIdealBand
+              idealBehaviourLevel: facet.defaultIdealBand
             };
           });
           return initial;
         });
+
+        // Group facets under factors for display
+        const groupedFacets = useMemo(() => {
+          if (!selectedFamily) return {};
+          const groups = {};
+          selectedFamily.facets.forEach((facet) => {
+            const key = facet.factor || "Other Behaviours";
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(facet);
+          });
+          return groups;
+        }, [selectedFamily]);
 
         // When family changes, update cognitive + facet config baseline
         const handleFamilyChange = (familyId) => {
@@ -336,7 +446,7 @@
           fam.facets.forEach((facet) => {
             nextConfig[facet.id] = {
               importance: facet.defaultImportance,
-              idealStyleBand: facet.defaultIdealBand
+              idealBehaviourLevel: facet.defaultIdealBand
             };
           });
           setFacetConfig(nextConfig);
@@ -347,13 +457,15 @@
           const facets = selectedFamily.facets.map((facet) => {
             const cfg = facetConfig[facet.id] || {
               importance: facet.defaultImportance,
-              idealStyleBand: facet.defaultIdealBand
+              idealBehaviourLevel: facet.defaultIdealBand
             };
             return {
               facet_id: facet.id,
               facet_label: facet.label,
+              factor: facet.factor || null,
               importance: cfg.importance,
-              ideal_style_band: cfg.idealStyleBand
+              ideal_behaviour_level: cfg.idealBehaviourLevel,
+              behaviour_definition_key: facet.behaviourKey || null
             };
           });
           const payload = {
@@ -376,13 +488,13 @@
           return selectedFamily.facets.map((facet) => {
             const cfg = facetConfig[facet.id] || {
               importance: facet.defaultImportance,
-              idealStyleBand: facet.defaultIdealBand
+              idealBehaviourLevel: facet.defaultIdealBand
             };
             return {
               facet_id: facet.id,
               facet_label: facet.label,
               importance: cfg.importance,
-              ideal_style_band: cfg.idealStyleBand
+              ideal_behaviour_level: cfg.idealBehaviourLevel
             };
           });
         }, [selectedFamily, facetConfig]);
@@ -408,14 +520,14 @@
                     Role Fit & Readiness Calibrator
                   </h1>
                   <p className="text-sm text-slate-400 md:max-w-2xl">
-                    Visually fine-tune KWI facet expectations and cognitive readiness
+                    Visually fine-tune KWI behaviour expectations and cognitive readiness
                     for a specific role within a job family. Export the config as JSON
                     and plug it into your Placement Intelligence engine.
                   </p>
                 </div>
                 <div className="flex flex-col gap-1 text-xs text-slate-400 md:text-right">
-                  <span>Context: KWI Facet → Job Family → Style Bands</span>
-                  <span>Surface: Hiring Manager-friendly, audit-ready underneath.</span>
+                  <span>Context: KWI Factor → Facet → Behaviour Level (1–5)</span>
+                  <span>Surface: Hiring Manager-friendly, psychometrically aligned underneath.</span>
                 </div>
               </header>
 
@@ -463,9 +575,9 @@
                     </select>
                   </label>
                   <p className="text-[11px] text-slate-400">
-                    The job family provides the starting template (Core/Supportive/ Flexible
-                    facets + default style bands). You can customise for your company,
-                    but the underlying mapping still stays ONET-backed and auditable.
+                    The job family provides the starting template (Core/Supportive/Flexible
+                    facets + default behaviour levels). You can customise for your company,
+                    while keeping the underlying mapping consistent.
                   </p>
                 </div>
               </section>
@@ -505,30 +617,50 @@
                 </div>
               </section>
 
-              {/* Behavioural Fit */}
+              {/* Behaviour Fit */}
               <section className="p-4 rounded-xl bg-slate-900 border border-slate-700 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <h2 className="text-sm font-semibold text-slate-100 uppercase tracking-wide">
-                    Behavioural Fit — KWI Facets
+                    Behaviour Fit — KWI Factors & Facets
                   </h2>
                   <span className="text-[11px] text-slate-400">
-                    Mark what is Core vs Supportive vs Flexible for this role and
-                    choose ideal style bands.
+                    Mark what is Core vs Supportive vs Flexible and choose Behaviour Levels (1–5).
                   </span>
                 </div>
-                <div className="flex flex-col gap-3">
-                  {selectedFamily.facets.map((facet) => (
-                    <FacetRow
-                      key={facet.id}
-                      facet={facet}
-                      value={facetConfig[facet.id]}
-                      onChange={(cfg) =>
-                        setFacetConfig((prev) => ({
-                          ...prev,
-                          [facet.id]: cfg
-                        }))
-                      }
-                    />
+                <div className="flex flex-col gap-4">
+                  {Object.entries(groupedFacets).map(([factorName, facets]) => (
+                    <div key={factorName} className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <h3 className="text-xs font-semibold text-slate-200 uppercase tracking-wide">
+                          {factorName}
+                        </h3>
+                        {KWI_BEHAVIOUR_DEFINITIONS[factorName] && (
+                          <span className="text-[11px] text-slate-500">
+                            Behaviour 1–5 defined for this factor.
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-col gap-3">
+                        {facets.map((facet) => (
+                          <FacetRow
+                            key={facet.id}
+                            facet={facet}
+                            value={
+                              facetConfig[facet.id] || {
+                                importance: facet.defaultImportance,
+                                idealBehaviourLevel: facet.defaultIdealBand
+                              }
+                            }
+                            onChange={(cfg) =>
+                              setFacetConfig((prev) => ({
+                                ...prev,
+                                [facet.id]: cfg
+                              }))
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </section>
@@ -543,12 +675,12 @@
                   <div className="mt-3 text-[11px] text-slate-400 space-y-1">
                     <p>
                       This is what your Placement Intelligence engine will treat as the
-                      “environmental demand” profile for this role.
+                      “behavioural and cognitive demand” profile for this role.
                     </p>
                     <p>
-                      Student style bands (from T-scores) will be compared against these
-                      ideal bands, weighted by Core/Supportive importance, to compute
-                      Fit and Readiness.
+                      Student behaviour levels (from T-scores mapped to 1–5) will be
+                      compared against these expectations, weighted by Core/Supportive
+                      importance, to compute Fit and Readiness.
                     </p>
                   </div>
                 </div>
